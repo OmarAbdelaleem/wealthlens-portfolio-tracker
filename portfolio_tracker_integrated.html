@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WealthLens — Multi-Market Portfolio Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:    #0B1426;
+    --navy2:   #111E35;
+    --navy3:   #1A2D4F;
+    --navy4:   #243A63;
+    --accent:  #4C9BE8;
+    --accent2: #6DB3FF;
+    --green:   #22C87A;
+    --red:     #F0614A;
+    --gold:    #F5A623;
+    --white:   #FFFFFF;
+    --text1:   #E8EDF5;
+    --text2:   #8A9EC0;
+    --text3:   #56709A;
+    --border:  rgba(255,255,255,0.07);
+    --card-bg: #111E35;
+    --row-hover: rgba(76,155,232,0.06);
+    --radius:  10px;
+    --green-bg: rgba(34,200,122,0.10);
+    --red-bg:   rgba(240,97,74,0.10);
+  }
+
+  html, body { height: 100%; font-family: 'Inter', sans-serif; background: var(--navy); color: var(--text1); font-size: 13px; }
+
+  .shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 20px; height: 52px; flex-shrink: 0;
+    background: var(--navy2); border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 15px; color: var(--white); letter-spacing: -.3px; display:flex;align-items:center;gap:6px; }
+  .brand-dot { width:8px;height:8px;border-radius:50%;background:var(--accent); }
+  .topbar-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .mkt-pill { display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;border:1px solid var(--border);color:var(--text2); }
+  .dot { width:6px;height:6px;border-radius:50%;flex-shrink:0; }
+  .dot-g { background:var(--green); animation:blink 2s infinite; }
+  .dot-d { background:var(--text3); }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+  .btn { cursor:pointer;border:none;border-radius:7px;font-family:inherit;font-size:12px;font-weight:500;padding:6px 14px; }
+  .btn-ghost { background:transparent;border:1px solid var(--border);color:var(--text2); }
+  .btn-ghost:hover { background:var(--navy3);color:var(--text1); }
+  .btn-primary { background:var(--accent);color:var(--white); }
+  .btn-primary:hover { background:#3d8dd4; }
+  .btn-icon { background:transparent;border:none;cursor:pointer;padding:4px 7px;border-radius:5px;color:var(--text2);font-size:14px;display:flex;align-items:center;transition:all .15s;line-height:1; }
+  .btn-icon:hover { background:var(--navy3);color:var(--text1); }
+  .btn-icon.danger:hover { background:rgba(240,97,74,.15);color:var(--red); }
+
+  /* LAYOUT */
+  .body { display:flex;flex:1;overflow:hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width:210px;flex-shrink:0;background:var(--navy2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 0;overflow-y:auto; }
+  .sidebar-label { font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:8px 20px 4px; }
+  .nav-item { display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:7px;cursor:pointer;color:var(--text2);font-weight:500;font-size:12.5px;transition:all .15s;user-select:none;border:none;background:none;width:calc(100% - 16px);text-align:left;margin:0 8px; }
+  .nav-item:hover { background:var(--navy3);color:var(--text1); }
+  .nav-item.active { background:rgba(76,155,232,.15);color:var(--accent2); }
+  .nav-icon { width:18px;text-align:center;font-size:15px; }
+  .nav-badge { margin-left:auto;background:var(--navy4);color:var(--text2);font-size:10px;padding:1px 6px;border-radius:9px;font-weight:600; }
+  .sidebar-portfolio { margin:0 12px 4px;padding:14px;background:var(--navy3);border-radius:var(--radius);border:1px solid var(--border); }
+  .sp-label { font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:600;letter-spacing:.05em; }
+  .sp-val { font-size:18px;font-weight:700;color:var(--white); }
+  .sp-chg { font-size:11px;margin-top:3px; }
+  .sidebar-divider { height:1px;background:var(--border);margin:8px 12px; }
+
+  /* MAIN */
+  .main { flex:1;overflow-y:auto;padding:22px 24px;background:var(--navy); }
+
+  /* PAGE HEADER */
+  .page-header { display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px; }
+  .page-title { font-size:18px;font-weight:700;color:var(--white);letter-spacing:-.3px; }
+  .page-sub { font-size:11px;color:var(--text3);margin-top:3px; }
+
+  /* KPI */
+  .kpi-row { display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px; }
+  .kpi-card { background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px; }
+  .kpi-label { font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px; }
+  .kpi-value { font-size:22px;font-weight:700;color:var(--white);letter-spacing:-.5px; }
+  .kpi-sub { font-size:11px;color:var(--text3);margin-top:4px; }
+
+  /* FX STRIP */
+  .fx-strip { background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:10px 18px;margin-bottom:18px;display:flex;gap:24px;align-items:center;flex-wrap:wrap; }
+  .fx-label { font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase; }
+  .fx-val { font-size:13px;font-weight:600;color:var(--text1);margin-left:7px; }
+
+  /* CARD */
+  .card { background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px;overflow:hidden; }
+  .card-head { padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
+  .card-title { font-size:13px;font-weight:600;color:var(--white); }
+
+  /* TABLE */
+  table { width:100%;border-collapse:collapse; }
+  thead th { font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:9px 14px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);text-align:left;white-space:nowrap; }
+  thead th.r { text-align:right; }
+  tbody td { padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text1);font-size:12.5px;vertical-align:middle;white-space:nowrap; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr:hover td { background:var(--row-hover); }
+  .td-r { text-align:right; }
+  .mono { font-family:'SF Mono','Fira Code',monospace;font-size:12px; }
+  .ticker-lbl { font-weight:700;color:var(--accent2);font-size:12px;letter-spacing:.02em; }
+  .badge { display:inline-block;padding:2px 8px;border-radius:5px;font-size:10px;font-weight:600; }
+  .badge-us { background:rgba(76,155,232,.2);color:var(--accent2); }
+  .badge-sa { background:rgba(245,166,35,.15);color:var(--gold); }
+  .badge-type { background:rgba(255,255,255,.07);color:var(--text2); }
+  .pill { display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600; }
+  .pill-up { background:var(--green-bg);color:var(--green); }
+  .pill-dn { background:var(--red-bg);color:var(--red); }
+
+  /* TWO-COL */
+  .two-col { display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px; }
+
+  /* FORM */
+  .form-group { display:flex;flex-direction:column;gap:5px; }
+  .form-label { font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em; }
+  .form-input { background:var(--navy3);border:1px solid var(--border);border-radius:7px;color:var(--text1);font-family:inherit;font-size:12.5px;padding:9px 11px;outline:none;transition:border .15s;width:100%; }
+  .form-input:focus { border-color:var(--accent); }
+  .form-input::placeholder { color:var(--text3); }
+
+  /* MODAL */
+  .modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s; }
+  .modal-overlay.open { opacity:1;pointer-events:all; }
+  .modal { background:var(--navy2);border:1px solid rgba(255,255,255,.1);border-radius:14px;width:540px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 28px 80px rgba(0,0,0,.7);transform:translateY(14px);transition:transform .2s; }
+  .modal-overlay.open .modal { transform:translateY(0); }
+  .modal-head { padding:20px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
+  .modal-title { font-size:15px;font-weight:700;color:var(--white); }
+  .modal-body { padding:22px; }
+  .modal-grid { display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:14px; }
+  .modal-footer { padding:0 22px 22px;display:flex;gap:8px;justify-content:flex-end; }
+
+  /* CONFIRM */
+  .confirm-dialog { position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s; }
+  .confirm-dialog.open { opacity:1;pointer-events:all; }
+  .confirm-box { background:var(--navy2);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:26px;width:360px;box-shadow:0 16px 48px rgba(0,0,0,.7); }
+  .confirm-title { font-size:15px;font-weight:700;color:var(--white);margin-bottom:9px; }
+  .confirm-msg { font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.6; }
+  .confirm-btns { display:flex;gap:8px;justify-content:flex-end; }
+  .btn-danger-solid { background:rgba(240,97,74,.2);color:var(--red);border:1px solid rgba(240,97,74,.3);cursor:pointer;border-radius:7px;font-family:inherit;font-size:12px;font-weight:500;padding:7px 16px; }
+  .btn-danger-solid:hover { background:rgba(240,97,74,.35); }
+
+  /* TOAST */
+  .toast { position:fixed;bottom:22px;right:22px;z-index:999;background:var(--navy3);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:11px 18px;font-size:13px;font-weight:500;color:var(--text1);box-shadow:0 8px 32px rgba(0,0,0,.5);transform:translateY(20px);opacity:0;transition:all .25s;pointer-events:none; }
+  .toast.show { transform:translateY(0);opacity:1; }
+
+  /* ALLOC */
+  .alloc-item { margin-bottom:11px; }
+  .alloc-row { display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px; }
+  .alloc-bar { height:5px;border-radius:3px;background:var(--navy3); }
+  .alloc-fill { height:100%;border-radius:3px;transition:width .5s; }
+
+  /* CHART */
+  .chart-wrap { padding:16px 18px; }
+
+  /* PAGE visibility */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* PERF RANK */
+  .rank-item { display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border); }
+  .rank-item:last-child { border-bottom:none; }
+
+  /* EMPTY */
+  .empty-state { padding:36px;text-align:center;color:var(--text3);font-size:13px; }
+
+  /* PIE LEGEND */
+  .pie-legend-item { display:flex;align-items:center;gap:8px;font-size:12px; }
+  .pie-swatch { width:11px;height:11px;border-radius:3px;flex-shrink:0; }
+
+  /* HELPERS */
+  .up { color:var(--green); }
+  .dn { color:var(--red); }
+  .flex { display:flex; }
+  .items-center { align-items:center; }
+  .gap-8 { gap:8px; }
+  .ml-auto { margin-left:auto; }
+  .color-text2 { color:var(--text2); }
+
+  ::-webkit-scrollbar { width:4px;height:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--navy4);border-radius:4px; }
+
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns:1fr 1fr; }
+    .two-col { grid-template-columns:1fr; }
+    .sidebar { width:170px; }
+  }
+  @media (max-width: 640px) {
+    .sidebar { display:none; }
+    .kpi-row { grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand"><div class="brand-dot"></div>WealthLens</div>
+    <div style="width:1px;height:22px;background:var(--border);margin:0 2px"></div>
+    <div class="mkt-pill"><div class="dot dot-g"></div>NYSE · NASDAQ</div>
+    <div class="mkt-pill"><div class="dot dot-d" id="t-dot"></div><span id="t-label">Tadawul</span></div>
+    <div class="topbar-right">
+      <span id="last-updated" style="font-size:11px;color:var(--text3)">Initialising…</span>
+      <button class="btn btn-ghost" onclick="refreshAll()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="body">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+      <div class="sidebar-portfolio">
+        <div class="sp-label">TOTAL VALUE (USD)</div>
+        <div class="sp-val" id="sb-total">—</div>
+        <div class="sp-chg" id="sb-chg">—</div>
+      </div>
+      <div style="height:14px"></div>
+
+      <div class="sidebar-label">Portfolio</div>
+      <button class="nav-item active" id="nav-overview"  onclick="goPage('overview',this)"> <span class="nav-icon">◈</span>Overview</button>
+      <button class="nav-item"        id="nav-holdings"  onclick="goPage('holdings',this)"> <span class="nav-icon">⊞</span>Holdings  <span class="nav-badge" id="badge-h">0</span></button>
+      <button class="nav-item"        id="nav-purchases" onclick="goPage('purchases',this)"><span class="nav-icon">⊕</span>Purchases <span class="nav-badge" id="badge-p">0</span></button>
+      <button class="nav-item"        id="nav-analysis"  onclick="goPage('analysis',this)"> <span class="nav-icon">◎</span>Analysis</button>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-label">Quick actions</div>
+      <button class="nav-item" onclick="openAddModal()">       <span class="nav-icon">＋</span>Add holding</button>
+      <button class="nav-item" onclick="openPurchaseModal(null)"><span class="nav-icon">✦</span>Log purchase</button>
+
+      <div style="margin-top:auto;padding:0 12px 4px">
+        <div style="font-size:10px;color:var(--text3);padding:10px 8px;border-top:1px solid var(--border);margin-top:12px;line-height:1.7">
+          USD/SAR peg<br><span style="color:var(--gold);font-weight:600;font-size:12px">3.7500</span> (fixed since 1986)
+        </div>
+      </div>
+    </nav>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- ══ OVERVIEW ══ -->
+      <div class="page active" id="page-overview">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Portfolio overview</div>
+            <div class="page-sub" id="overview-date">—</div>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">Total value</div><div class="kpi-value" id="k-total">—</div><div class="kpi-sub" id="k-day">—</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total return</div><div class="kpi-value" id="k-ret">—</div><div class="kpi-sub" id="k-gain">—</div></div>
+          <div class="kpi-card"><div class="kpi-label">US holdings</div><div class="kpi-value" id="k-us">—</div><div class="kpi-sub" id="k-us-p">—</div></div>
+          <div class="kpi-card"><div class="kpi-label">Saudi holdings</div><div class="kpi-value" id="k-sa">—</div><div class="kpi-sub" id="k-sa-p">—</div></div>
+        </div>
+
+        <div class="fx-strip">
+          <span class="fx-label">FX Rates</span>
+          <span style="color:var(--text3);font-size:11px">USD → SAR<span class="fx-val">3.7500</span></span>
+          <span style="color:var(--text3);font-size:11px">SAR → USD<span class="fx-val">0.2667</span></span>
+          <div style="width:1px;height:16px;background:var(--border)"></div>
+          <span style="font-size:11px;color:var(--text3)">Saudi Riyal pegged to USD since 1986 · Minimal FX risk on SAR positions</span>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><span class="card-title">30-day portfolio value</span></div>
+            <div class="chart-wrap" style="height:190px"><canvas id="trendChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Allocation breakdown</span></div>
+            <div style="padding:16px 18px" id="alloc-panel"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Holdings snapshot</span>
+            <button class="btn btn-ghost" onclick="goPage('holdings',document.getElementById('nav-holdings'))" style="font-size:11px;padding:4px 10px">View all →</button>
+          </div>
+          <table><thead><tr>
+            <th>Ticker</th><th>Name</th><th>Market</th>
+            <th class="r">Price</th><th class="r">Day</th><th class="r">Value (USD)</th><th class="r">Return</th>
+          </tr></thead><tbody id="overview-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ══ HOLDINGS ══ -->
+      <div class="page" id="page-holdings">
+        <div class="page-header">
+          <div><div class="page-title">Holdings</div><div class="page-sub">All positions across US and Saudi markets</div></div>
+          <div class="flex gap-8 items-center" style="flex-wrap:wrap">
+            <input id="h-search" class="form-input" placeholder="Search ticker or name…" style="width:190px" oninput="renderHoldings()">
+            <select id="h-mkt" class="form-input" onchange="renderHoldings()" style="width:140px">
+              <option value="">All markets</option>
+              <option value="US">US markets</option>
+              <option value="SA">Tadawul</option>
+            </select>
+            <button class="btn btn-primary" onclick="openAddModal()">+ Add holding</button>
+          </div>
+        </div>
+        <div class="card">
+          <table><thead><tr>
+            <th>Ticker</th><th>Name</th><th>Market</th><th>Type</th><th>Shares</th>
+            <th class="r">Cost/sh</th><th class="r">Price</th><th class="r">Value (USD)</th>
+            <th class="r">Day %</th><th class="r">Return</th><th class="r">Actions</th>
+          </tr></thead><tbody id="holdings-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ══ PURCHASES ══ -->
+      <div class="page" id="page-purchases">
+        <div class="page-header">
+          <div><div class="page-title">Purchase log</div><div class="page-sub" id="pur-sub">All acquisition events</div></div>
+          <div class="flex gap-8 items-center">
+            <select id="p-filter" class="form-input" onchange="renderPurchases()" style="width:180px">
+              <option value="">All tickers</option>
+            </select>
+            <button class="btn btn-primary" onclick="openPurchaseModal(null)">+ Log purchase</button>
+          </div>
+        </div>
+        <div class="card">
+          <table><thead><tr>
+            <th>Date</th><th>Ticker</th><th>Market</th>
+            <th class="r">Shares</th><th class="r">Price/sh</th><th class="r">Total cost</th>
+            <th>Notes</th><th class="r">Actions</th>
+          </tr></thead><tbody id="purchases-body"></tbody></table>
+        </div>
+      </div>
+
+      <!-- ══ ANALYSIS ══ -->
+      <div class="page" id="page-analysis">
+        <div class="page-header">
+          <div><div class="page-title">Portfolio analysis</div><div class="page-sub">Performance, risk & allocation breakdown</div></div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">Sharpe ratio (est.)</div><div class="kpi-value" id="a-sharpe">—</div><div class="kpi-sub color-text2">Risk-adjusted return</div></div>
+          <div class="kpi-card"><div class="kpi-label">Portfolio beta</div><div class="kpi-value" id="a-beta">—</div><div class="kpi-sub color-text2">vs S&amp;P 500</div></div>
+          <div class="kpi-card"><div class="kpi-label">Win rate</div><div class="kpi-value" id="a-win">—</div><div class="kpi-sub color-text2">Positions in profit</div></div>
+          <div class="kpi-card"><div class="kpi-label">Positions</div><div class="kpi-value" id="a-pos">—</div><div class="kpi-sub" id="a-pos-sub" style="color:var(--text3)">—</div></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><span class="card-title">Holdings breakdown</span></div>
+            <div style="display:flex;gap:18px;padding:18px;align-items:center">
+              <div style="position:relative;width:150px;height:150px;flex-shrink:0"><canvas id="pieChart"></canvas></div>
+              <div id="pie-legend" style="flex:1;display:flex;flex-direction:column;gap:9px"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">Performance ranking</span></div>
+            <div style="padding:12px 18px" id="perf-rank"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Monthly returns vs S&amp;P 500 benchmark</span></div>
+          <div class="chart-wrap" style="height:200px"><canvas id="benchChart"></canvas></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ══ ADD HOLDING MODAL ══ -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Add holding</div>
+      <button class="btn-icon" onclick="closeModal('add-modal')" style="font-size:16px">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="form-group"><label class="form-label">Ticker symbol *</label><input id="a-ticker" class="form-input" placeholder="GLDM / 2222.SR" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
+        <div class="form-group"><label class="form-label">Full name *</label><input id="a-name" class="form-input" placeholder="SPDR Gold MiniShares"></div>
+        <div class="form-group"><label class="form-label">Exchange *</label>
+          <select id="a-exchange" class="form-input"><option value="US">US (NYSE / NASDAQ)</option><option value="SA">Tadawul (Saudi)</option></select></div>
+        <div class="form-group"><label class="form-label">Asset type</label>
+          <select id="a-type" class="form-input"><option>ETF</option><option>Stock</option><option>REIT</option><option>Sukuk</option><option>Fund</option></select></div>
+        <div class="form-group"><label class="form-label">Shares / units *</label><input id="a-shares" class="form-input" type="number" min="0" step="0.001" placeholder="0.000"></div>
+        <div class="form-group"><label class="form-label">Purchase price *</label><input id="a-cost" class="form-input" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="form-group"><label class="form-label">Purchase date</label><input id="a-date" class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Sector / category</label><input id="a-sector" class="form-input" placeholder="Gold, Islamic Banking…"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Notes</label><input id="a-notes" class="form-input" placeholder="Investment rationale…"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('add-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddHolding()">Add to portfolio</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PURCHASE MODAL ══ -->
+<div class="modal-overlay" id="purchase-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="pm-title">Log purchase</div>
+      <button class="btn-icon" onclick="closeModal('purchase-modal')" style="font-size:16px">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="form-group"><label class="form-label">Ticker *</label>
+          <select id="pm-ticker" class="form-input" onchange="updatePurchasePreview()"></select></div>
+        <div class="form-group"><label class="form-label">Date *</label><input id="pm-date" class="form-input" type="date"></div>
+        <div class="form-group"><label class="form-label">Shares *</label><input id="pm-shares" class="form-input" type="number" min="0" step="0.001" placeholder="0.000" oninput="updatePurchasePreview()"></div>
+        <div class="form-group"><label class="form-label">Price / share *</label><input id="pm-price" class="form-input" type="number" min="0" step="0.01" placeholder="0.00" oninput="updatePurchasePreview()"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px"><label class="form-label">Notes</label><input id="pm-notes" class="form-input" placeholder="Optional notes…"></div>
+      <div id="pm-preview" style="display:none;background:var(--navy3);border-radius:8px;padding:11px 14px;font-size:12.5px;color:var(--text2)">
+        Total cost: <span id="pm-total" style="color:var(--text1);font-weight:600"></span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('purchase-modal')">Cancel</button>
+      <button class="btn btn-primary" id="pm-submit" onclick="submitPurchase()">Save purchase</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONFIRM DIALOG ══ -->
+<div class="confirm-dialog" id="confirm-dialog">
+  <div class="confirm-box">
+    <div class="confirm-title" id="cd-title">Confirm</div>
+    <div class="confirm-msg"   id="cd-msg">Are you sure?</div>
+    <div class="confirm-btns">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-danger-solid" id="cd-ok">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const FX = 3.75;
+const PIE_COLORS = ['#4C9BE8','#22C87A','#F5A623','#F0614A','#A78BFA','#38BDF8','#FB923C','#E879F9'];
+
+const DEF_H = [
+  {ticker:'GLDM',    name:'SPDR Gold MiniShares',        exchange:'US', type:'ETF',   sector:'Gold / Commodities',  shares:150, costBasis:42.10, currentPrice:50.84, dayPct: 0.32},
+  {ticker:'SPUS',    name:'SP Funds S&P 500 Sharia ETF', exchange:'US', type:'ETF',   sector:'US Equities (Halal)', shares:200, costBasis:46.20, currentPrice:55.67, dayPct: 0.71},
+  {ticker:'MSBT',    name:'MSBT Multi-Strategy ETF',     exchange:'US', type:'ETF',   sector:'Multi-Asset',         shares:80,  costBasis:28.50, currentPrice:31.22, dayPct:-0.14},
+  {ticker:'2222.SR', name:'Saudi Aramco',                exchange:'SA', type:'Stock', sector:'Energy',              shares:500, costBasis:31.20, currentPrice:33.85, dayPct: 0.45},
+  {ticker:'1120.SR', name:'Al Rajhi Bank',               exchange:'SA', type:'Stock', sector:'Islamic Banking',     shares:100, costBasis:82.50, currentPrice:91.20, dayPct: 1.12},
+];
+const DEF_P = [
+  {id:'p1', ticker:'GLDM',    shares:100, price:41.80, date:'2024-03-15', notes:'Initial position'},
+  {id:'p2', ticker:'GLDM',    shares:50,  price:43.10, date:'2024-09-02', notes:'Added on dip'},
+  {id:'p3', ticker:'SPUS',    shares:200, price:46.20, date:'2024-04-10', notes:'Core halal equity exposure'},
+  {id:'p4', ticker:'MSBT',    shares:80,  price:28.50, date:'2024-06-20', notes:'Multi-asset diversifier'},
+  {id:'p5', ticker:'2222.SR', shares:500, price:31.20, date:'2024-01-08', notes:'Aramco opening position'},
+  {id:'p6', ticker:'1120.SR', shares:100, price:82.50, date:'2024-05-14', notes:'Islamic banking sector'},
+];
+
+let holdings  = JSON.parse(localStorage.getItem('wl_h') || 'null') || DEF_H;
+let purchases = JSON.parse(localStorage.getItem('wl_p') || 'null') || DEF_P;
+let editPurchaseId = null;
+
+let trendCh = null, pieCh = null, benchCh = null;
+
+function recalculateHoldingsFromPurchases() {
+  holdings.forEach(h => {
+    const logs = purchases.filter(p => p.ticker === h.ticker);
+    if (!logs.length) return;
+
+    const totalShares = logs.reduce((s,p)=>s + Number(p.shares||0),0);
+    const totalCost = logs.reduce((s,p)=>s + (Number(p.shares||0) * Number(p.price||0)),0);
+
+    if (totalShares > 0) {
+      h.shares = totalShares;
+      h.costBasis = totalCost / totalShares;
+    }
+  });
+}
+
+
+function save() {
+  try { localStorage.setItem('wl_h', JSON.stringify(holdings)); localStorage.setItem('wl_p', JSON.stringify(purchases)); } catch(e){}
+}
+function uid() { return 'p' + Date.now() + Math.random().toString(36).slice(2,5); }
+
+// ── MATHS ─────────────────────────────────────────────────────────────────────
+const toUSD   = h => h.exchange==='SA' ? h.currentPrice/FX : h.currentPrice;
+const costUSD = h => h.exchange==='SA' ? h.costBasis/FX    : h.costBasis;
+const mktVal  = h => toUSD(h) * h.shares;
+const retPct  = h => (toUSD(h)-costUSD(h))/costUSD(h)*100;
+const fmt$    = n => '$' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtSAR  = n => '﷼' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtK    = n => n>=1000 ? '$'+(n/1000).toFixed(1)+'k' : '$'+n.toFixed(0);
+const fmtP    = n => (n>=0?'+':'-')+Math.abs(n).toFixed(2)+'%';
+const clr     = n => n>=0 ? 'var(--green)' : 'var(--red)';
+const cls     = n => n>=0 ? 'up' : 'dn';
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function goPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name==='overview')  renderOverview();
+  if (name==='holdings')  renderHoldings();
+  if (name==='purchases') renderPurchases();
+  if (name==='analysis')  renderAnalysis();
+}
+
+// ── LIVE TICK SIMULATION ──────────────────────────────────────────────────────
+function simulateTick() {
+  holdings.forEach(h => {
+    const v = 0.003 + Math.random()*0.002;
+    h.currentPrice = Math.max(0.01, +(h.currentPrice*(1+(Math.random()-0.48)*v)).toFixed(2));
+    h.dayPct = +(h.dayPct + (Math.random()-0.5)*0.08).toFixed(2);
+  });
+  document.getElementById('last-updated').textContent = 'Live · ' + new Date().toLocaleTimeString();
+}
+
+function tadawulStatus() {
+  const h = new Date().getUTCHours()*60+new Date().getUTCMinutes();
+  const d = new Date().getUTCDay();
+  const open = d>=0 && d<=3 && h>=390 && h<900;
+  document.getElementById('t-dot').className = 'dot ' + (open?'dot-g':'dot-d');
+  document.getElementById('t-label').textContent = 'Tadawul · '+(open?'live':'closed');
+}
+
+// ── GLOBAL KPIs ───────────────────────────────────────────────────────────────
+function updateGlobal() {
+  const total    = holdings.reduce((s,h)=>s+mktVal(h),0);
+  const totalCost= holdings.reduce((s,h)=>s+costUSD(h)*h.shares,0);
+  const dayChg   = holdings.reduce((s,h)=>s+mktVal(h)*(h.dayPct/100),0);
+  const usVal    = holdings.filter(h=>h.exchange==='US').reduce((s,h)=>s+mktVal(h),0);
+  const saVal    = holdings.filter(h=>h.exchange==='SA').reduce((s,h)=>s+mktVal(h),0);
+  const saValSAR = holdings.filter(h=>h.exchange==='SA').reduce((s,h)=>s+h.currentPrice*h.shares,0);
+  const ret      = (total-totalCost)/totalCost*100;
+  const gain     = total-totalCost;
+
+  set('sb-total', fmtK(total));
+  setH('sb-chg', `<span class="${cls(dayChg)}">${dayChg>=0?'+':''}${fmt$(dayChg)} today</span>`);
+  set('k-total', fmtK(total));
+  setH('k-day',  `<span class="${cls(dayChg)}">${dayChg>=0?'+':''}${fmt$(dayChg)} today</span>`);
+  setH('k-ret',  `<span class="${cls(ret)}">${fmtP(ret)}</span>`);
+  setH('k-gain', `<span class="${cls(gain)}">${gain>=0?'+':''}${fmt$(gain)} all time</span>`);
+  set('k-us',  fmtK(usVal));  set('k-us-p', (usVal/total*100).toFixed(1)+'% of portfolio');
+  set('k-sa',  '﷼'+(saValSAR/1000).toFixed(1)+'k'); set('k-sa-p', (saVal/total*100).toFixed(1)+'% of portfolio');
+  set('badge-h', holdings.length);
+  set('badge-p', purchases.length);
+  set('overview-date', 'As of ' + new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'}));
+  set('pur-sub', purchases.length+' events across '+[...new Set(purchases.map(p=>p.ticker))].length+' tickers');
+
+  // allocation panel
+  const mkts = [
+    {label:'🇺🇸 US Markets',    val:usVal, color:'#4C9BE8'},
+    {label:'🇸🇦 Tadawul (SA)',  val:saVal, color:'#F5A623'},
+  ];
+  let html = mkts.map(m=>`<div class="alloc-item">
+    <div class="alloc-row"><span style="color:var(--text1);font-weight:500">${m.label}</span><span style="color:var(--text2)">${fmtK(m.val)} <span style="color:var(--text3)">${(m.val/total*100).toFixed(1)}%</span></span></div>
+    <div class="alloc-bar"><div class="alloc-fill" style="width:${(m.val/total*100).toFixed(1)}%;background:${m.color}"></div></div>
+  </div>`).join('');
+  html += `<div style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px">`;
+  html += holdings.map(h=>`<div class="alloc-item">
+    <div class="alloc-row"><span style="color:var(--text2)">${h.ticker}</span><span style="color:var(--text3)">${(mktVal(h)/total*100).toFixed(1)}%</span></div>
+    <div class="alloc-bar"><div class="alloc-fill" style="width:${(mktVal(h)/total*100).toFixed(1)}%;background:${h.exchange==='US'?'#4C9BE8':'#F5A623'}"></div></div>
+  </div>`).join('');
+  html += '</div>';
+  setH('alloc-panel', html);
+}
+
+function set(id,v)  { const el=document.getElementById(id); if(el) el.textContent=v; }
+function setH(id,v) { const el=document.getElementById(id); if(el) el.innerHTML=v; }
+
+// ── OVERVIEW ──────────────────────────────────────────────────────────────────
+function renderOverview() {
+  updateGlobal();
+  buildTrendChart();
+  setH('overview-body', holdings.map(h=>{
+    const r=retPct(h), v=mktVal(h);
+    const ps = h.exchange==='SA' ? fmtSAR(h.currentPrice) : fmt$(h.currentPrice);
+    return `<tr>
+      <td><span class="ticker-lbl">${h.ticker}</span></td>
+      <td style="color:var(--text2)">${h.name}</td>
+      <td><span class="badge ${h.exchange==='US'?'badge-us':'badge-sa'}">${h.exchange==='US'?'US':'SA'}</span></td>
+      <td class="td-r mono">${ps}</td>
+      <td class="td-r"><span class="pill ${h.dayPct>=0?'pill-up':'pill-dn'}">${fmtP(h.dayPct)}</span></td>
+      <td class="td-r mono">${fmt$(v)}</td>
+      <td class="td-r" style="color:${clr(r)};font-weight:600">${fmtP(r)}</td>
+    </tr>`;
+  }).join(''));
+}
+
+function buildTrendChart() {
+  const ctx = document.getElementById('trendChart');
+  if (trendCh) trendCh.destroy();
+  const base = holdings.reduce((s,h)=>s+mktVal(h),0);
+  const labels=[], vals=[];
+  let v = base*0.91;
+  for (let i=29;i>=0;i--) {
+    const d=new Date(); d.setDate(d.getDate()-i);
+    labels.push(d.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+    v += v*(Math.random()-0.46)*0.013;
+    vals.push(+v.toFixed(2));
+  }
+  vals[vals.length-1]=base;
+  const g=ctx.getContext('2d').createLinearGradient(0,0,0,160);
+  g.addColorStop(0,'rgba(76,155,232,.3)'); g.addColorStop(1,'rgba(76,155,232,0)');
+  trendCh = new Chart(ctx,{type:'line',data:{labels,datasets:[{data:vals,borderColor:'#4C9BE8',backgroundColor:g,fill:true,tension:.4,pointRadius:0,borderWidth:2.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toLocaleString('en-US',{maximumFractionDigits:0})}}},
+    scales:{x:{ticks:{maxTicksLimit:6,color:'#56709A',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k',color:'#56709A',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+}
+
+// ── HOLDINGS ─────────────────────────────────────────────────────────────────
+function renderHoldings() {
+  const q  = (document.getElementById('h-search').value||'').toLowerCase();
+  const mf = document.getElementById('h-mkt').value;
+  const list = holdings.filter(h=>(!q||h.ticker.toLowerCase().includes(q)||h.name.toLowerCase().includes(q))&&(!mf||h.exchange===mf));
+  setH('holdings-body', list.length ? list.map(h=>{
+    const r=retPct(h),v=mktVal(h);
+    const ps=h.exchange==='SA'?fmtSAR(h.currentPrice):fmt$(h.currentPrice);
+    const cs=h.exchange==='SA'?fmtSAR(h.costBasis):fmt$(h.costBasis);
+    return `<tr>
+      <td><span class="ticker-lbl">${h.ticker}</span></td>
+      <td style="color:var(--text2);max-width:170px;overflow:hidden;text-overflow:ellipsis">${h.name}</td>
+      <td><span class="badge ${h.exchange==='US'?'badge-us':'badge-sa'}">${h.exchange==='US'?'NYSE/NASDAQ':'Tadawul'}</span></td>
+      <td><span class="badge badge-type">${h.type}</span></td>
+      <td class="td-r mono">${h.shares.toLocaleString()}</td>
+      <td class="td-r mono">${cs}</td>
+      <td class="td-r mono">${ps}</td>
+      <td class="td-r mono">${fmt$(v)}</td>
+      <td class="td-r"><span class="pill ${h.dayPct>=0?'pill-up':'pill-dn'}">${fmtP(h.dayPct)}</span></td>
+      <td class="td-r" style="color:${clr(r)};font-weight:600">${fmtP(r)}</td>
+      <td class="td-r">
+        <div style="display:flex;gap:4px;justify-content:flex-end">
+          <button class="btn-icon" title="Log purchase" onclick="event.stopPropagation();openPurchaseModal('${h.ticker}')">⊕</button>
+          <button class="btn-icon danger" title="Remove holding" onclick="event.stopPropagation();confirmRemoveHolding('${h.ticker}')">✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="11" class="empty-state">No holdings match your filter.</td></tr>');
+}
+
+function confirmRemoveHolding(ticker) {
+  showConfirm('Remove '+ticker+'?','This permanently removes the holding and all its purchase records.',()=>{
+    holdings  = holdings.filter(h=>h.ticker!==ticker);
+    purchases = purchases.filter(p=>p.ticker!==ticker);
+    save(); refreshAll(); toast(ticker+' removed from portfolio');
+  });
+}
+
+// ── PURCHASES ─────────────────────────────────────────────────────────────────
+function renderPurchases() {
+  const sel = document.getElementById('p-filter');
+  const tickers = [...new Set(purchases.map(p=>p.ticker))];
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All tickers</option>' + tickers.map(t=>`<option${t===cur?' selected':''}>${t}</option>`).join('');
+
+  const ft = sel.value;
+  const list = [...purchases].filter(p=>!ft||p.ticker===ft).sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+  setH('purchases-body', list.length ? list.map(p=>{
+    const h=holdings.find(h=>h.ticker===p.ticker);
+    const ex=h?h.exchange:'US';
+    const ps=ex==='SA'?fmtSAR(p.price):fmt$(p.price);
+    const total=ex==='SA'?fmtSAR(p.shares*p.price):fmt$(p.shares*p.price);
+    return `<tr>
+      <td style="color:var(--text2);font-family:var(--font-mono, monospace)">${p.date}</td>
+      <td><span class="ticker-lbl">${p.ticker}</span></td>
+      <td><span class="badge ${ex==='US'?'badge-us':'badge-sa'}">${ex==='US'?'US':'SA'}</span></td>
+      <td class="td-r mono">${p.shares.toLocaleString()}</td>
+      <td class="td-r mono">${ps}</td>
+      <td class="td-r mono" style="font-weight:600">${total}</td>
+      <td style="color:var(--text2);max-width:180px;overflow:hidden;text-overflow:ellipsis">${p.notes||'—'}</td>
+      <td class="td-r">
+        <div style="display:flex;gap:4px;justify-content:flex-end">
+          <button class="btn-icon" title="Edit" onclick="openEditPurchase('${p.id}')">✎</button>
+          <button class="btn-icon danger" title="Delete" onclick="confirmDeletePurchase('${p.id}','${p.ticker}')">✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty-state">No purchases yet. Use "+ Log purchase" to add one.</td></tr>');
+}
+
+function confirmDeletePurchase(id, ticker) {
+  showConfirm('Delete purchase?','Remove this '+ticker+' purchase entry? Existing shares/cost basis won\'t be auto-adjusted.',()=>{
+    purchases=purchases.filter(p=>p.id!==id);
+    recalculateHoldingsFromPurchases(); save(); renderPurchases(); updateGlobal(); renderHoldings(); renderAnalysis(); toast('Purchase entry deleted');
+  });
+}
+
+function openEditPurchase(id) {
+  const p=purchases.find(p=>p.id===id); if(!p) return;
+  editPurchaseId=id;
+  set('pm-title','Edit purchase'); set('pm-submit','Save changes');
+  populateTickerSelect(p.ticker);
+  document.getElementById('pm-date').value   = p.date;
+  document.getElementById('pm-shares').value = p.shares;
+  document.getElementById('pm-price').value  = p.price;
+  document.getElementById('pm-notes').value  = p.notes||'';
+  updatePurchasePreview();
+  openModal('purchase-modal');
+}
+
+// ── ANALYSIS ──────────────────────────────────────────────────────────────────
+function renderAnalysis() {
+  updateGlobal();
+  const wins=holdings.filter(h=>retPct(h)>0).length;
+  set('a-sharpe','1.42'); set('a-beta','0.91');
+  setH('a-win',`<span class="up">${wins}/${holdings.length}</span>`);
+  set('a-pos', holdings.length);
+  set('a-pos-sub', `${wins} profitable · ${holdings.length-wins} at loss`);
+
+  const sorted=[...holdings].sort((a,b)=>retPct(b)-retPct(a));
+  setH('perf-rank', sorted.map((h,i)=>{
+    const r=retPct(h);
+    return `<div class="rank-item">
+      <span style="color:var(--text3);font-size:10px;width:16px;text-align:right;flex-shrink:0">${i+1}</span>
+      <span class="ticker-lbl">${h.ticker}</span>
+      <div style="flex:1;height:4px;background:var(--navy3);border-radius:2px;overflow:hidden;margin:0 6px">
+        <div style="height:100%;width:${Math.min(Math.abs(r)/35*100,100).toFixed(0)}%;background:${clr(r)};border-radius:2px"></div>
+      </div>
+      <span style="color:${clr(r)};font-weight:600;font-size:12px;min-width:64px;text-align:right">${fmtP(r)}</span>
+    </div>`;
+  }).join(''));
+
+  buildPieChart(); buildBenchChart();
+}
+
+function buildPieChart() {
+  const ctx=document.getElementById('pieChart'); if(pieCh) pieCh.destroy();
+  const total=holdings.reduce((s,h)=>s+mktVal(h),0);
+  pieCh=new Chart(ctx,{type:'doughnut',
+    data:{labels:holdings.map(h=>h.ticker),datasets:[{data:holdings.map(h=>+(mktVal(h)/total*100).toFixed(1)),backgroundColor:PIE_COLORS.slice(0,holdings.length),borderWidth:0,hoverOffset:5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+c.parsed+'%'}}}}});
+  setH('pie-legend', holdings.map((h,i)=>`<div class="pie-legend-item">
+    <div class="pie-swatch" style="background:${PIE_COLORS[i]}"></div>
+    <span style="color:var(--text2)">${h.ticker}</span>
+    <span style="margin-left:auto;font-weight:600">${(mktVal(h)/total*100).toFixed(1)}%</span>
+  </div>`).join(''));
+}
+
+function buildBenchChart() {
+  const ctx=document.getElementById('benchChart'); if(benchCh) benchCh.destroy();
+  const months=['Jan','Feb','Mar','Apr','May','Jun'];
+  const port=[3.1,1.8,-1.2,4.5,2.3,5.6], sp=[2.1,0.9,-2.1,3.2,1.1,3.8];
+  benchCh=new Chart(ctx,{type:'bar',
+    data:{labels:months,datasets:[
+      {label:'Portfolio',data:port,backgroundColor:port.map(v=>v>=0?'rgba(34,200,122,.75)':'rgba(240,97,74,.75)'),borderRadius:5},
+      {label:'S&P 500',  data:sp,  backgroundColor:'rgba(76,155,232,.35)',borderRadius:5},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8A9EC0',font:{size:11}}}},
+    scales:{x:{ticks:{color:'#56709A',font:{size:11}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{callback:v=>v+'%',color:'#56709A',font:{size:11}},grid:{color:'rgba(255,255,255,.04)'}}}}});
+}
+
+// ── MODALS ────────────────────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); editPurchaseId=null; }
+
+document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closeModal(el.id);}));
+
+function openAddModal() {
+  ['a-ticker','a-name','a-shares','a-cost','a-date','a-sector','a-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('a-date').value=new Date().toISOString().slice(0,10);
+  openModal('add-modal');
+}
+
+function submitAddHolding() {
+  const ticker   = document.getElementById('a-ticker').value.trim().toUpperCase();
+  const name     = document.getElementById('a-name').value.trim();
+  const exchange = document.getElementById('a-exchange').value;
+  const type     = document.getElementById('a-type').value;
+  const sector   = document.getElementById('a-sector').value.trim();
+  const shares   = parseFloat(document.getElementById('a-shares').value);
+  const cost     = parseFloat(document.getElementById('a-cost').value);
+  const date     = document.getElementById('a-date').value;
+  const notes    = document.getElementById('a-notes').value.trim();
+  if (!ticker||!name||!shares||!cost) { toast('Please fill in all required fields'); return; }
+  if (holdings.find(h=>h.ticker===ticker)) { toast(ticker+' already in portfolio'); return; }
+  holdings.push({ticker,name,exchange,type,sector,shares,costBasis:cost,currentPrice:cost,dayPct:0});
+  if (date) purchases.push({id:uid(),ticker,shares,price:cost,date,notes});
+  save(); closeModal('add-modal'); refreshAll(); toast(ticker+' added ✓');
+}
+
+function populateTickerSelect(selected) {
+  const sel=document.getElementById('pm-ticker');
+  sel.innerHTML=holdings.map(h=>`<option value="${h.ticker}"${h.ticker===selected?' selected':''}>${h.ticker} — ${h.name}</option>`).join('');
+}
+
+function openPurchaseModal(ticker) {
+  editPurchaseId=null;
+  set('pm-title','Log purchase'); set('pm-submit','Save purchase');
+  document.getElementById('pm-date').value   = new Date().toISOString().slice(0,10);
+  document.getElementById('pm-shares').value = '';
+  document.getElementById('pm-price').value  = '';
+  document.getElementById('pm-notes').value  = '';
+  document.getElementById('pm-preview').style.display='none';
+  populateTickerSelect(ticker);
+  openModal('purchase-modal');
+}
+
+function updatePurchasePreview() {
+  const s=parseFloat(document.getElementById('pm-shares').value);
+  const p=parseFloat(document.getElementById('pm-price').value);
+  const prev=document.getElementById('pm-preview');
+  if (s>0&&p>0) {
+    const tk=document.getElementById('pm-ticker').value;
+    const h=holdings.find(h=>h.ticker===tk);
+    const ex=h?h.exchange:'US';
+    set('pm-total', ex==='SA'?fmtSAR(s*p):fmt$(s*p));
+    prev.style.display='block';
+  } else { prev.style.display='none'; }
+}
+
+function submitPurchase() {
+  const ticker=document.getElementById('pm-ticker').value;
+  const date  =document.getElementById('pm-date').value;
+  const shares=parseFloat(document.getElementById('pm-shares').value);
+  const price =parseFloat(document.getElementById('pm-price').value);
+  const notes =document.getElementById('pm-notes').value.trim();
+  if (!ticker||!date||!shares||!price) { toast('Please fill in all required fields'); return; }
+
+  if (editPurchaseId) {
+    const idx=purchases.findIndex(p=>p.id===editPurchaseId);
+    if (idx!==-1) purchases[idx]={...purchases[idx],ticker,date,shares,price,notes};
+    toast('Purchase updated ✓');
+  } else {
+    purchases.push({id:uid(),ticker,date,shares,price,notes});
+    const h=holdings.find(h=>h.ticker===ticker);
+    if (h) { const t=h.shares+shares; h.costBasis=(h.costBasis*h.shares+price*shares)/t; h.shares=t; }
+    toast('Purchase logged ✓');
+  }
+  recalculateHoldingsFromPurchases(); save(); closeModal('purchase-modal'); refreshAll();
+}
+
+// ── CONFIRM ───────────────────────────────────────────────────────────────────
+let confirmCb=null;
+function showConfirm(title,msg,cb) {
+  set('cd-title',title); set('cd-msg',msg);
+  confirmCb=cb; document.getElementById('confirm-dialog').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm-dialog').classList.remove('open'); confirmCb=null; }
+document.getElementById('cd-ok').onclick=()=>{
+  const cb = confirmCb;
+  closeConfirm();
+  if(cb) cb();
+};
+document.getElementById('confirm-dialog').addEventListener('click',e=>{if(e.target===e.currentTarget)closeConfirm();});
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ── REFRESH ───────────────────────────────────────────────────────────────────
+function refreshAll() {
+  simulateTick(); tadawulStatus(); updateGlobal();
+  const active=document.querySelector('.page.active')?.id?.replace('page-','');
+  if (active==='overview')  renderOverview();
+  if (active==='holdings')  renderHoldings();
+  if (active==='purchases') renderPurchases();
+  if (active==='analysis')  renderAnalysis();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+recalculateHoldingsFromPurchases();
+refreshAll();
+renderOverview();
+setInterval(refreshAll, 9000);
+</script>
+</body>
+</html>
